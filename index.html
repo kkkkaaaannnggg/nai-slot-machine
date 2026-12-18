@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NAI Prompt Slot — 프롬프트 슬롯머신</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    (function () {
+      const saved = localStorage.getItem("nai_slot_theme");
+      if (saved === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+</head>
+<body>
+  <div class="pastel-bg" aria-hidden="true">
+    <span class="orb orb-pink"></span>
+    <span class="orb orb-lavender"></span>
+    <span class="orb orb-sky"></span>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>NAI 프롬프트 슬롯</h1>
+          <span class="meta-pill">✦ 6,678 Danbooru Tags</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="tool-btn" title="추가 CSV 또는 와일드카드 .txt 불러오기">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <span>CSV / TXT</span>
+          <input type="file" id="csvInput" accept=".csv,.txt" hidden />
+        </label>
+
+        <button id="soundToggle" class="tool-btn active" title="효과음 켜기/끄기">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          </svg>
+          <span class="btn-label">효과음</span>
+        </button>
+
+        <button id="themeToggle" class="tool-btn" title="라이트/다크 모드 전환">
+          <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+          <span class="btn-label">다크</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Workspace -->
+    <div class="workspace">
+      <!-- Left: Controls & Slot Reels -->
+      <main class="deck-column">
+        <!-- Setup Strip: Gender + Base Tags -->
+        <section class="panel setup-panel">
+          <div class="setup-row">
+            <span class="field-label">성별 · 인원</span>
+            <div class="segmented-pills" id="genderPills">
+              <button class="pill-btn" data-gender="1girl, solo" data-male-filter="false">여자</button>
+              <button class="pill-btn" data-gender="1boy, solo" data-male-filter="true">남자</button>
+              <button class="pill-btn" data-gender="2girls" data-male-filter="false">여여</button>
+              <button class="pill-btn" data-gender="2boys" data-male-filter="true">남남</button>
+              <button class="pill-btn" data-gender="1boy, 1girl" data-male-filter="false">남녀</button>
+              <button class="pill-btn active" data-gender="RANDOM" data-male-filter="false">랜덤</button>
+              <button class="pill-btn" data-gender="" data-male-filter="false">없음</button>
+            </div>
+          </div>
+
+          <div class="setup-row input-row">
+            <label for="baseTags" class="field-label">고정 태그</label>
+            <div class="input-wrap">
+              <input
+                type="text"
+                id="baseTags"
+                class="text-input"
+                placeholder="캐릭터명이나 항상 포함할 태그 입력 (선택)"
+                value=""
+              />
+              <button class="clear-input-btn chip-btn" data-preset="" title="고정 태그 비우기">지우기</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Machine Container -->
+        <section class="machine-shell">
+          <!-- Pastel Gacha Marquee Strip -->
+          <div class="marquee-strip">
+            <div class="marquee-leds" aria-hidden="true">
+              <span class="led led-pink"></span>
+              <span class="led led-gold"></span>
+              <span class="led led-sky"></span>
+            </div>
+            <span class="marquee-label">✦ GACHA SLOT MACHINE · 14 REELS ✦</span>
+            <div class="marquee-leds" aria-hidden="true">
+              <span class="led led-sky"></span>
+              <span class="led led-gold"></span>
+              <span class="led led-pink"></span>
+            </div>
+          </div>
+
+          <!-- Mode & Filter Bar -->
+          <div class="machine-toolbar">
+            <div class="mode-switch">
+              <button id="modeDanbooru" class="mode-btn active">단부루 실전</button>
+              <button id="modeNormal" class="mode-btn">감성 프리셋</button>
+              <button id="modeChaos" class="mode-btn">혼돈 모드</button>
+            </div>
+
+            <div class="option-controls">
+              <select id="popularityFilter" class="mini-select" title="단부루 태그 인기도 범위">
+                <option value="all" selected>인기도: 전체</option>
+                <option value="major">인기도: 메이저 (상위 45%)</option>
+                <option value="rare">인기도: 희귀 (하위 55%)</option>
+              </select>
+
+              <label class="switch-chip">
+                <input type="checkbox" id="includeArtistVibe" />
+                <span>화풍/색감</span>
+              </label>
+
+              <label class="switch-chip">
+                <input type="checkbox" id="randomEmphasis" />
+                <span>{강조} 랜덤</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- SECTION 1: 캐릭터 외형 -->
+          <div class="slot-section" data-section="appearance">
+            <div class="slot-section-header">
+              <div class="slot-section-title">
+                <span class="sec-dot dot-rose"></span>
+                <h2>캐릭터 외형</h2>
+                <span class="section-count">6 slots</span>
+              </div>
+              <div class="section-actions">
+                <button class="sec-btn" data-sec-action="reroll" data-sec="appearance">외형 리롤</button>
+                <button class="sec-btn" data-sec-action="lock" data-sec="appearance">전체 잠금</button>
+                <button class="sec-btn" data-sec-action="toggle" data-sec="appearance">끄기</button>
+              </div>
+            </div>
+            <div id="appearanceGrid" class="reels-grid grid-3"></div>
+          </div>
+
+          <!-- SECTION 2: 의상 · 포즈 · 배경 · 연출 -->
+          <div class="slot-section" data-section="scene">
+            <div class="slot-section-header">
+              <div class="slot-section-title">
+                <span class="sec-dot dot-teal"></span>
+                <h2>의상 · 연출 · 배경</h2>
+                <span class="section-count">8 slots</span>
+              </div>
+              <div class="section-actions">
+                <button class="sec-btn" data-sec-action="reroll" data-sec="scene">연출 리롤</button>
+                <button class="sec-btn" data-sec-action="lock" data-sec="scene">전체 잠금</button>
+                <button class="sec-btn" data-sec-action="toggle" data-sec="scene">끄기</button>
+              </div>
+            </div>
+            <div id="sceneGrid" class="reels-grid grid-4"></div>
+          </div>
+
+          <!-- Custom CSV Reels -->
+          <div id="customCsvSection" class="slot-section hidden">
+            <div class="custom-csv-bar">
+              <span id="customCsvStatus">커스텀 태그 로드됨</span>
+              <button id="clearCsvBtn" class="mini-danger-btn">제거</button>
+            </div>
+            <div id="customGrid" class="reels-grid grid-3"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Right: Sticky Spin, Output & History -->
+      <aside class="side-column">
+        <!-- Spin Controls -->
+        <div class="panel spin-panel">
+          <div class="spin-header">
+            <span class="spin-led" aria-hidden="true"></span>
+            <span class="spin-title">✦ GACHA LEVER</span>
+            <kbd class="kbd-hint">SPACE</kbd>
+          </div>
+          <button id="spinBtn" class="spin-btn">
+            <svg class="spin-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" />
+            </svg>
+            <span>가챠 돌리기 · SPIN!</span>
+          </button>
+
+          <div class="spin-sub-actions">
+            <button id="unlockAllBtn" class="sub-action-btn" title="잠긴 칸 모두 해제">잠금 해제</button>
+            <button id="resetAllBtn" class="sub-action-btn" title="잠금 해제 및 꺼둔 칸 모두 켜기">초기화</button>
+          </div>
+          <p class="tip-line">릴 카드를 클릭하면 해당 칸만 바로 리롤됩니다.</p>
+        </div>
+
+        <!-- Output Prompt -->
+        <section class="panel output-panel">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h3>완성 프롬프트</h3>
+              <span id="tagCount" class="tag-count">0 tags</span>
+            </div>
+            <button id="copyBtn" class="copy-btn" title="프롬프트 복사 (C)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span>복사</span>
+            </button>
+          </div>
+          <textarea id="outputPrompt" class="output-textarea" rows="5" spellcheck="false" placeholder="프롬프트가 여기에 생성됩니다"></textarea>
+        </section>
+
+        <!-- History -->
+        <section class="panel history-panel">
+          <div class="panel-header">
+            <h3>최근 기록</h3>
+            <button id="clearHistoryBtn" class="ghost-btn">비우기</button>
+          </div>
+          <div id="historyList" class="history-list">
+            <div class="empty-history">Space를 눌러 첫 조합을 뽑아보세요.</div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">복사 완료</div>
+
+  <script src="danbooru_pool.js"></script>
+  <script src="tags.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
